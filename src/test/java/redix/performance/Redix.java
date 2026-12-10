@@ -57,7 +57,7 @@ final class Redix {
     static @NotNull ChainBuilder signInAsAdmin() {
         return exec(session -> session.setAll(Map.of("token", "", "emailsBefore", Emails.last())))
                 .exec(http("ask for a sign-in code").post("/auth/email-code").body(StringBody("""
-                        {"login": "%s", "install": "%s"}""".formatted(ADMIN, INSTALL))).asJson().check(status().is(202)))
+                        {"login": "%s"}""".formatted(ADMIN))).asJson().check(status().is(202)))
                 .asLongAsDuring(session -> Emails.codeAfter(session.getString("emailsBefore"), ADMIN).isEmpty(), Duration.ofSeconds(10))
                 .on(pause(Duration.ofMillis(100)))
                 .exec(session -> session.set("code", Emails.codeAfter(session.getString("emailsBefore"), ADMIN)))
