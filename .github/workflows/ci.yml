@@ -1,0 +1,24 @@
+# The simulations compile, and every Java file opens with the copyright notice, on every push (redix-api #76 row 512, #143 R6). Nothing runs
+# against a server here: a simulation runs only by hand, through run.ps1.
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: ./mvnw -B -q test-compile
+      - name: Every Java file opens with Tech Details' copyright notice, word for word
+        run: |
+          missing=""
+          for f in $(git ls-files '*.java'); do
+            [ "$(head -n 2 "$f" | tr -d '\r')" = "$(printf '// Copyright 2026 Tech Details. All rights reserved.\n// Use of this file is governed by the LICENSE file at the root of this repository.')" ] || missing="$missing $f"
+          done
+          test -z "$missing" || { echo "no notice:$missing"; false; }
