@@ -43,7 +43,7 @@ final class Redix {
     /** A purchase of 200 into the project's one table, paid from its bank, kept as a draft: the entry the app sends when one records it. */
     static final @NotNull String ENTRY = """
             {"id": "#{randomUuid()}", "itemId": "#{itemId}", "tableId": "#{tableId}", "accountId": "#{accountId}", "paymentMethodId": "#{paymentMethodId}",
-             "date": "%s", "description": "Cement", "amount": 200, "movement": "plus", "columnValues": {}, "submit": false}""".formatted(TODAY);
+             "date": "%s", "description": "Cement", "amount": 200, "columnValues": {}, "submit": false}""".formatted(TODAY);
 
     private Redix() {
     }
@@ -92,7 +92,7 @@ final class Redix {
      */
     private static @NotNull String projectFile(final int count) {
         final @NotNull String row = """
-                {"الوصف": "", "التاريخ": "%s", "نوع الحركة": "إضافة مبلغ", "نوع القيد": "شراء", "الحساب": "%s", "طريقة الدفع": "%s", "المبلغ": 100}"""
+                {"الوصف": "", "التاريخ": "%s", "نوع القيد": "شراء", "الحساب": "%s", "طريقة الدفع": "%s", "المبلغ": 100}"""
                 .formatted(TODAY, ACCOUNT, PAYMENT_METHOD);
         return """
                 {"format": "redix.project", "version": 5, "columns": [{"name": "نوع القيد", "holds": "list", "choices": [{"name": "شراء"}]},
