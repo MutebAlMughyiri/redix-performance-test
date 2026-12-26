@@ -27,6 +27,18 @@ emails kept in a folder the simulation reads the sign-in code from. It runs the 
 so a run leaves nothing behind. It needs PowerShell 7.4 or later and Go on the path; Maven comes with the wrapper. The report is
 `target\gatling\<simulation>-<time>\index.html`, and a failed request is printed with its answer.
 
+The server's profiler, Go's pprof, watches the whole run on `127.0.0.1:5032` (the owner, 27 Dec 2026), and the run keeps three profiles in
+`target\pprof\<simulation>-<time>\`, each with its top 40 beside it as text:
+
+| Profile | Holds | Read with |
+| --- | --- | --- |
+| `cpu.pb.gz`, `cpu.txt` | Where the processor went, taken ten seconds at a time through the run and merged | `go tool pprof -http=:8080 cpu.pb.gz` |
+| `allocs.pb.gz`, `allocs.txt` | Everything the server allocated since it started, by bytes: what the garbage collector had to clean | `go tool pprof -sample_index=alloc_space -http=:8080 allocs.pb.gz` |
+| `heap.pb.gz`, `heap.txt` | What the server still holds at the end, after a collection | `go tool pprof -sample_index=inuse_space -http=:8080 heap.pb.gz` |
+| `block.pb.gz`, `block.txt` | How long goroutines waited and where: for a database connection under `database/sql.(*DB).conn`, the write pool's one or the read pool's four | `go tool pprof -sample_index=delay -http=:8080 block.pb.gz` |
+
+The processor's profile costs the server a few percent while it runs, so a pass mark met with it is met without it.
+
 | Setting | What | Default |
 | --- | --- | --- |
 | `-Users` (`-Dusers`) | How many people the load holds | 5 |
