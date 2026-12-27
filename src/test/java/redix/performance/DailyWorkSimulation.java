@@ -15,7 +15,7 @@ import static io.gatling.javaapi.http.HttpDsl.http;
 import static io.gatling.javaapi.http.HttpDsl.status;
 
 /**
- * People at a day's work in a project of 1,000 entries: each opens it as the app does, records an entry, sends it for approval and approves it;
+ * People at a day's work in a project of Redix.ENTRIES entries: each opens it as the app does, records an entry, sends it for approval and approves it;
  * none of it takes longer than MARK.
  */
 public class DailyWorkSimulation extends Simulation {
@@ -35,7 +35,7 @@ public class DailyWorkSimulation extends Simulation {
                     .pause(Duration.ofSeconds(1), Duration.ofSeconds(3)));
 
     {
-        setUp(prepared.project(1_000).injectOpen(atOnceUsers(1)).andThen(people.injectOpen(Redix.everyone()))).protocols(Redix.PROTOCOL).assertions(Stream.concat(
+        setUp(prepared.project(Redix.ENTRIES).injectOpen(atOnceUsers(1)).andThen(people.injectOpen(Redix.everyone()))).protocols(Redix.PROTOCOL).assertions(Stream.concat(
                 Stream.of(global().failedRequests().count().is(0L)), Stream.of(SYNC, SUMMARY, RECORD, SUBMIT, APPROVE).map(request -> details(request).responseTime().percentile(95.0).lt(MARK)))
                 .toList());
     }

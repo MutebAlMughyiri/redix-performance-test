@@ -31,6 +31,9 @@ final class Redix {
     /** How long each of them works: -Dseconds. */
     static final @NotNull Duration TIME = Duration.ofSeconds(Long.getLong("seconds", 60));
 
+    /** How many approved entries the run's project holds: -Dentries (redix-api #225 row 666). */
+    static final int ENTRIES = Integer.getInteger("entries", 1_000);
+
     /** Every request asks for JSON, as the signed-in person: anonymous requests carry an empty token, which they never read. */
     static final @NotNull HttpProtocolBuilder PROTOCOL = http.baseUrl(onThisComputer(System.getProperty("redix.api", "http://127.0.0.1:5030")))
             .acceptHeader("application/json").header("Authorization", "Bearer #{token}");

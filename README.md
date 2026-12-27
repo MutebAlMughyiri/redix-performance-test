@@ -8,12 +8,12 @@ from the BRS.
 
 | Simulation | What the people do | Pass mark |
 | --- | --- | --- |
-| `EntriesListSimulation` | Open a project's list of 1,000 entries | 95% of openings within 2 s (BRS NFR-05) |
-| `PeriodicReportSimulation` | Issue the next periodic report of a project of 1,000 entries and download its PDF | 95% of the two together within 5 s (BRS NFR-05) |
+| `EntriesListSimulation` | Open a project's list of `-Entries` entries (1,000 by default) | 95% of openings within 2 s (BRS NFR-05) |
+| `PeriodicReportSimulation` | Issue the next periodic report of a project of `-Entries` entries and download its PDF | 95% of the two together within 5 s (BRS NFR-05) |
 | `DailyWorkSimulation` | Read the project as the app does, open the summary, record an entry, send it for approval and approve it | 95% of each request within 500 ms |
 
 Each simulation begins with one person preparing it: the admin signs in by the code mailed to them, starts a project, approves it and imports
-a project file holding its 1,000 approved entries. When that fails the whole run stops. Then the load's people arrive over ten seconds, each
+a project file holding its `-Entries` approved entries. When that fails the whole run stops. Then the load's people arrive over ten seconds, each
 working for the whole run with a pause of one to three seconds between rounds.
 
 ## Running one
@@ -43,6 +43,7 @@ The processor's profile costs the server a few percent while it runs, so a pass 
 | --- | --- | --- |
 | `-Users` (`-Dusers`) | How many people the load holds | 5 |
 | `-Seconds` (`-Dseconds`) | How long each of them works | 60 |
+| `-Entries` (`-Dentries`) | How many approved entries the run's project holds, imported from a project file | 1,000 |
 | `-Dredix.api` | The API, which must be on this computer | `http://127.0.0.1:5030` |
 | `-Dredix.admin` | The admin's email, the server's `REDIX_Admin__Email` | `admin@redix.test` |
 | `-Dredix.emails` | The server's email folder, its `REDIX_Email__Folder` | `emails` |

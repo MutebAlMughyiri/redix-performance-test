@@ -7,8 +7,8 @@
 # path; the report is under target\gatling. The server's profiler watches the whole run on 127.0.0.1:5032: the processor, ten seconds at a time,
 # merged into one profile, then everything allocated, every wait, the database's pools' among them, and what the server holds at the end,
 # each with its top 40 written beside it, under target\pprof (the owner, 27 Dec 2026).
-#   .\run.ps1 EntriesListSimulation -Users 5 -Seconds 60
-param([Parameter(Mandatory)][string]$Simulation, [int]$Users = 5, [int]$Seconds = 60)
+#   .\run.ps1 EntriesListSimulation -Users 5 -Seconds 60 -Entries 1000
+param([Parameter(Mandatory)][string]$Simulation, [int]$Users = 5, [int]$Seconds = 60, [int]$Entries = 1000)
 $ErrorActionPreference = 'Stop'
 $run = (New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) "redix-performance-$(Get-Date -Format yyyyMMddHHmmss)")).FullName
 $emails = (New-Item -ItemType Directory "$run\emails").FullName
@@ -38,7 +38,7 @@ try {
             Invoke-WebRequest -UseBasicParsing "$profiler/profile?seconds=10" -OutFile ('{0}\cpu-{1:d3}.pb.gz' -f $profiles, $part)
         }
     }
-    & "$PSScriptRoot\mvnw.cmd" -B gatling:test "-Dgatling.simulationClass=redix.performance.$Simulation" "-Dusers=$Users" "-Dseconds=$Seconds" `
+    & "$PSScriptRoot\mvnw.cmd" -B gatling:test "-Dgatling.simulationClass=redix.performance.$Simulation" "-Dusers=$Users" "-Dseconds=$Seconds" "-Dentries=$Entries" `
         "-Dredix.api=$api" "-Dredix.admin=$admin" "-Dredix.emails=$emails"
     $passed = $LASTEXITCODE -eq 0
     $watching.On = $false
