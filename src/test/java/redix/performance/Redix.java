@@ -95,7 +95,7 @@ final class Redix {
                 {"الوصف": "", "التاريخ": "%s", "نوع القيد": "شراء", "الحساب": "%s", "طريقة الدفع": "%s", "المبلغ": 100}"""
                 .formatted(TODAY, ACCOUNT, PAYMENT_METHOD);
         return """
-                {"format": "redix.project", "version": 5, "columns": [{"name": "نوع القيد", "holds": "list", "choices": [{"name": "شراء"}]},
+                {"format": "redix.project", "version": 6, "columns": [{"name": "نوع القيد", "holds": "list", "choices": [{"name": "شراء"}]},
                  {"name": "طريقة الدفع", "holds": "paymentMethod"}], "accounts": [{"name": "%s", "type": "bank"}], "categories": [{"name": "العظم", "isRevenue": false,
                  "items": [{"name": "الحديد", "side": "expenses", "tables": [{"name": "الحديد", "columns": [{"name": "نوع القيد"}, {"name": "طريقة الدفع"}],
                  "rows": [%s]}]}]}]}""".formatted(ACCOUNT, String.join(", ", Collections.nCopies(count, row)));
