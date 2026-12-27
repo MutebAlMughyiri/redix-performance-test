@@ -59,12 +59,12 @@ final class Redix {
     /** The admin the server was started with, signed in by the code mailed to them (redix-api #190); the whole run stops here when they are not. */
     static @NotNull ChainBuilder signInAsAdmin() {
         return exec(session -> session.setAll(Map.of("token", "", "emailsBefore", Emails.last())))
-                .exec(http("ask for a sign-in code").post("/auth/email-code").body(StringBody("""
+                .exec(http("ask for a sign-in code").post("/auth/sign-in-code").body(StringBody("""
                         {"login": "%s"}""".formatted(ADMIN))).asJson().check(status().is(202)))
                 .asLongAsDuring(session -> Emails.codeAfter(session.getString("emailsBefore"), ADMIN).isEmpty(), Duration.ofSeconds(10))
                 .on(pause(Duration.ofMillis(100)))
                 .exec(session -> session.set("code", Emails.codeAfter(session.getString("emailsBefore"), ADMIN)))
-                .exec(http("sign in with the code").post("/auth/email-code/finish").body(StringBody("""
+                .exec(http("sign in with the code").post("/auth/sign-in-code/finish").body(StringBody("""
                         {"login": "%s", "install": "%s", "code": "#{code}"}""".formatted(ADMIN, INSTALL))).asJson().check(jmesPath("accessToken").saveAs("token")))
                 .exec(stopLoadGeneratorIf("the admin could not sign in", Session::isFailed));
     }
