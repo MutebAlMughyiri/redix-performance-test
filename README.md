@@ -1,6 +1,6 @@
 # REDIX performance test
 
-REDIX's performance tests (redix-api #189): Gatling 3.16.1's Java DSL on Java 21, built with Maven through its wrapper. Each simulation loads
+REDIX's performance tests (redix-api #189): Gatling 3.17.0's Java DSL on Java 21, built with Maven through its wrapper. Each simulation loads
 the API over HTTP as the app does and ends in a pass or a fail: every simulation fails on any failed request, and each holds its pass mark
 from the BRS.
 
