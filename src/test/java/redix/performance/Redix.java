@@ -52,8 +52,8 @@ final class Redix {
     static final @NotNull String TODAY = LocalDate.now(ZoneId.of("Asia/Riyadh")).toString();
 
     private static final @NotNull String ADMIN = System.getProperty("redix.admin", "admin@redix.test"), RECORDER_EMAIL = "recorder@redix.test";
-    /** Prod's API port; qa's is 8444 and dev's 8445 (redix-api go-backend/README.md, Deploying). */
-    private static final int PROD_PORT = 8443;
+    /** The server's dev's API port; prod's is 8443 and qa's 8444 (redix-api go-backend/README.md, Deploying). */
+    private static final int DEV_PORT = 8445;
     private static final @NotNull String INSTALL = "performance-test";
     private static final @NotNull String ACCOUNT = "Bank", CASH = "Cash", PAYMENT_METHOD = "شبكة";
 
@@ -172,13 +172,13 @@ final class Redix {
     }
 
     /**
-     * The API's address when it is on this computer, or prod's, on its own API port, for the runs on prod the owner starts (the owner, 29 Dec 2026,
-     * redix-api #232 R37, D4); any other is refused, qa's and dev's among them (redix-api #189 R4).
+     * The API's address when it is on this computer, or the server's dev, on its own API port, for the runs on dev (the owner, 29 Dec 2026,
+     * redix-api #232 R47); any other is refused, prod's and qa's among them (redix-api #189 R4).
      */
     private static @NotNull String onThisComputer(final @NotNull String address) {
         final @NotNull URI api = URI.create(address);
-        if (!Set.of("127.0.0.1", "localhost", "[::1]").contains(api.getHost()) && !(api.getScheme().equals("https") && api.getPort() == PROD_PORT)) {
-            throw new IllegalArgumentException("-Dredix.api must be a server on this computer or prod's API, never qa or dev: " + address);
+        if (!Set.of("127.0.0.1", "localhost", "[::1]").contains(api.getHost()) && !(api.getScheme().equals("https") && api.getPort() == DEV_PORT)) {
+            throw new IllegalArgumentException("-Dredix.api must be a server on this computer or the server's dev, never prod or qa: " + address);
         }
         return address;
     }
