@@ -3,7 +3,8 @@
 
 """Lists each of redix-api's queries whose plan, on a run's database, reads a whole table or sorts in a temporary tree (redix-api #232 R23,
 D2): EXPLAIN QUERY PLAN for every query sqlc generated, its parameters unbound. A table read whole is a missing index only when the query
-wants a few of its rows, so each line names the steps for a person to judge. run.ps1 calls it while its server still holds the database.
+wants a few of its rows, so each line names the steps for a person to judge; json_each over a parameter is no stored table and is left out.
+run.ps1 calls it while its server still holds the database.
     python -I plans.py <database> <redix-api's go-backend>"""
 
 import re
@@ -21,7 +22,7 @@ flagged = 0
 for name, sql in queries:
     parameters = max([int(number) for number in re.findall(r'\?(\d+)', sql)] + [len(re.findall(r'\?(?!\d)', sql))])
     steps = [row[3] for row in connection.execute('EXPLAIN QUERY PLAN ' + sql, [None] * parameters)]
-    wide = [step for step in steps if re.match(r'SCAN (?!CONSTANT ROW)|USE TEMP B-TREE', step)]
+    wide = [step for step in steps if re.match(r'SCAN (?!CONSTANT ROW)(?!.* VIRTUAL TABLE)|USE TEMP B-TREE', step)]
     if wide:
         flagged += 1
         print(f'{name}: {"; ".join(wide)}')
