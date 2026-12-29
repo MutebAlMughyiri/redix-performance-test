@@ -20,7 +20,8 @@ import java.util.stream.Stream;
  * in the order sent, beginning "To: " and its address, as redix-api-automation reads them.
  */
 final class Emails {
-    private static final @NotNull Pattern CODE = Pattern.compile("\\b(\\d{4})\\b");
+    /** The code's own line, as redix-api-automation's Emails reads it: any other four digits, a year in a welcome among them, are not a code. */
+    private static final @NotNull Pattern CODE = Pattern.compile("^CODE: (\\d{4})$", Pattern.MULTILINE);
     private static final @NotNull Path FOLDER = Path.of(System.getProperty("redix.emails", "emails"));
 
     private Emails() {
