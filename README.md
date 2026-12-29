@@ -1,8 +1,8 @@
 # REDIX performance test
 
 REDIX's performance tests (redix-api #189): Gatling 3.17.0's Java DSL on Java 21, built with Maven through its wrapper. Each simulation loads
-the API over HTTP as the app does and ends in a pass or a fail: every simulation fails on any failed request, and each holds its pass mark
-from the BRS.
+the API over HTTP as the app does, each request sent as the person the app sends it as, and ends in a pass or a fail: every simulation fails
+on any failed request, and each holds its pass mark from the BRS, or half a second (`SteadyLoad.QUICK`) for a request the BRS names no time for.
 
 ## The simulations
 
@@ -10,16 +10,30 @@ from the BRS.
 | --- | --- | --- |
 | `EntriesListSimulation` | Open a project's list of `-Entries` entries (1,000 by default) | 95% of openings within 2 s (BRS NFR-05) |
 | `PeriodicReportSimulation` | Issue the next periodic report of a project of `-Entries` entries and download its PDF | 95% of the two together within 5 s (BRS NFR-05) |
-| `DailyWorkSimulation` | Read the project as the app does, open the summary, record an entry, send it for approval and approve it | 95% of each request within 500 ms |
+| `DailyWorkSimulation` | The recorder reads the project as the app does, opens the summary, records an entry and sends it for approval; the manager approves it | 95% of each request within 500 ms |
+| `RecordAnEntrySimulation` | The recorder opens Add entry with all it offers, keeps an entry as a draft, and is back on the home | 95% of each request within 500 ms |
+| `SubmitAndApproveSimulation` | The recorder sends an entry as it is recorded; the manager finds it in Approvals and approves it | 95% of each request within 500 ms |
+| `EditAndRejectSimulation` | The recorder sends an entry; the manager rejects it; the recorder opens it, changes it and sends it again | 95% of each request within 500 ms |
+| `SearchFilterCountSimulation` | The manager searches the entries by text, by status and kind, and by period, each with its count | 95% of each within 2 s (BRS NFR-05) |
+| `AppSyncSimulation` | The recorder's phone reads the whole project, then what changed since | 95% of each request within 500 ms |
+| `SummarySimulation` | The manager opens the home: the summary, what waits, the newest entries and the accounts | 95% of each request within 500 ms |
+| `ReportExcelSimulation` | The manager issues one periodic report, then opens the reports and downloads its Excel again and again | Excel 95% within 5 s (BRS NFR-05), the list within 500 ms |
+| `ItemContractVatReportsSimulation` | The manager reads the item's report, the contract's report and the year's VAT statement | 95% of each within 5 s (BRS NFR-05) |
+| `AccountsAndTransfersSimulation` | The manager opens Accounts, moves 10 from Cash to the bank, and opens the accounts' history | 95% of each request within 500 ms |
+| `SuppliersAndContractsSimulation` | The manager adds a supplier, searches for it, and adds a contract on the item | 95% of each request within 500 ms |
+| `AttachmentsSimulation` | The recorder sends a picture of an invoice, a different one each time, and opens it again | 95% of each request within 500 ms |
+| `NotificationsAndHistorySimulation` | The recorder sends an entry; the manager opens its notification, then the project's and the approvals' history | 95% of each request within 500 ms |
 
-Each simulation begins with one person preparing it: the admin signs in by the code mailed to them, starts a project, approves it and imports
-a project file holding its `-Entries` approved entries. When that fails the whole run stops. Then the load's people arrive over ten seconds, each
-working for the whole run with a pause of one to three seconds between rounds.
+Each simulation begins with one person preparing it: the admin signs in by the code mailed to them, starts a project, approves it, imports
+a project file holding its `-Entries` approved entries and a revenue of 1,000,000 into a second account, Cash, adds a contract on the item, and
+adds the recorder, a member who records and sends entries, signed in the same way. When that fails the whole run stops. The admin is the
+project's manager, who approves; the recorder holds what every member holds and the right to record and send entries charged to any account. Then the load's `-Users` people work through their
+round again and again for the whole run without pausing, held together to a steady `-Rate` requests a second (`SteadyLoad`, redix-api #232 R20).
 
 ## Running one
 
 ```powershell
-.\run.ps1 EntriesListSimulation -Users 5 -Seconds 60
+.\run.ps1 EntriesListSimulation -Users 5 -Seconds 300 -Rate 5
 ```
 
 `run.ps1` builds redix-api's `go-backend` from the checkout beside this one and starts it on `127.0.0.1:5030` with an empty database, its
@@ -42,7 +56,8 @@ The processor's profile costs the server a few percent while it runs, so a pass 
 | Setting | What | Default |
 | --- | --- | --- |
 | `-Users` (`-Dusers`) | How many people the load holds | 5 |
-| `-Seconds` (`-Dseconds`) | How long each of them works | 60 |
+| `-Seconds` (`-Dseconds`) | How long each of them works | 300 |
+| `-Rate` (`-Drate`) | The steady rate the people are held to, in requests a second | 5 |
 | `-Entries` (`-Dentries`) | How many approved entries the run's project holds, imported from a project file | 1,000 |
 | `-Dredix.api` | The API, which must be on this computer | `http://127.0.0.1:5030` |
 | `-Dredix.admin` | The admin's email, the server's `REDIX_Admin__Email` | `admin@redix.test` |

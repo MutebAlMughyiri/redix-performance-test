@@ -14,15 +14,16 @@ import java.util.concurrent.ConcurrentHashMap;
 import static io.gatling.javaapi.core.CoreDsl.exec;
 import static io.gatling.javaapi.core.CoreDsl.scenario;
 
-/** What a simulation's first person made before its load, handed to every person of the load: the admin's token and the project's ids. */
+/** What a simulation's first person made before its load, handed to every person of the load: the two people's tokens and the project's ids. */
 final class Prepared {
-    private static final @NotNull List<String> NAMES = List.of("token", "projectId", "itemId", "tableId", "accountId", "paymentMethodId");
+    private static final @NotNull List<String> NAMES = List.of("token", Redix.MANAGER, Redix.RECORDER, "projectId", "itemId", "tableId", "accountId", "cashAccountId",
+            "paymentMethodId", "contractId", "contractColumns");
 
     private final @NotNull Map<String, Object> values = new ConcurrentHashMap<>();
 
-    /** The one person who prepares the run: the admin signs in and makes a project of entries entries, kept for the load. */
+    /** The one person who prepares the run: the admin signs in, makes a project of entries entries and adds its recorder, all kept for the load. */
     @NotNull ScenarioBuilder project(final int entries) {
-        return scenario("prepare a project of " + entries + " entries").exec(Redix.signInAsAdmin(), Redix.projectOf(entries)).exec(session -> {
+        return scenario("prepare a project of " + entries + " entries").exec(Redix.signInAsAdmin(), Redix.projectOf(entries), Redix.recorderIn()).exec(session -> {
             NAMES.forEach(name -> values.put(name, session.getString(name)));
             return session;
         });
