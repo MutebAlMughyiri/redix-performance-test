@@ -38,9 +38,12 @@ final class Redix {
     /** How many approved entries the run's project holds: -Dentries (redix-api #225 row 666). */
     static final int ENTRIES = Integer.getInteger("entries", 1_000);
 
-    /** Every request asks for JSON, as the signed-in person: anonymous requests carry an empty token, which they never read. */
+    /**
+     * Every request asks for JSON, gzipped as the app's own client asks for it (redix-api #232), as the signed-in person: anonymous requests carry an
+     * empty token, which they never read.
+     */
     static final @NotNull HttpProtocolBuilder PROTOCOL = http.baseUrl(onThisComputer(System.getProperty("redix.api", "http://127.0.0.1:5030")))
-            .acceptHeader("application/json").header("Authorization", "Bearer #{token}");
+            .acceptHeader("application/json").acceptEncodingHeader("gzip").header("Authorization", "Bearer #{token}");
 
     /**
      * The session's keys of the run's two people's tokens: the admin, who starts the project and manages it, approving its entries, and a member who
