@@ -1,0 +1,9 @@
+# The dashboard REDIX, read from redix-api beside this repository, the same file the server's Grafana shows (redix-api #232 R21).
+apiVersion: 1
+providers:
+  - name: REDIX
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: $REDIX_DASHBOARDS

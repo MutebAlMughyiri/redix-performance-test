@@ -1,0 +1,15 @@
+# Grafana's two sources on this computer (redix-api #232 R21, R22, R36): the run's figures, under the uid the REDIX dashboard reads, and
+# the server's profiles, which run.ps1 hands to Pyroscope in WSL.
+apiVersion: 1
+datasources:
+  - name: VictoriaMetrics
+    uid: victoriametrics
+    type: prometheus
+    access: proxy
+    url: http://127.0.0.1:5035
+    isDefault: true
+  - name: Pyroscope
+    uid: pyroscope
+    type: grafana-pyroscope-datasource
+    access: proxy
+    url: http://localhost:4040

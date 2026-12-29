@@ -38,11 +38,12 @@ round again and again for the whole run without pausing, held together to a stea
 
 `run.ps1` builds redix-api's `go-backend` from the checkout beside this one and starts it on `127.0.0.1:5030` with an empty database, its
 emails kept in a folder the simulation reads the sign-in code from. It runs the simulation, then stops the server and deletes its folder,
-so a run leaves nothing behind. It needs PowerShell 7.4 or later and Go on the path; Maven comes with the wrapper. The report is
+so a run leaves nothing behind. It needs PowerShell 7.4 or later, Go and Python 3 on the path, and the watchers below; Maven comes with the
+wrapper. The report is
 `target\gatling\<simulation>-<time>\index.html`, and a failed request is printed with its answer.
 
-The server's profiler, Go's pprof, watches the whole run on `127.0.0.1:5032` (the owner, 27 Dec 2026), and the run keeps three profiles in
-`target\pprof\<simulation>-<time>\`, each with its top 40 beside it as text:
+The server's profiler, Go's pprof, watches the whole run on `127.0.0.1:5032` (the owner, 27 Dec 2026), and the run keeps four profiles in
+`target\pprof\<simulation>-<time>\`, each with its top 40 beside it as text, and three lists read from them and from the run's database:
 
 | Profile | Holds | Read with |
 | --- | --- | --- |
@@ -50,6 +51,31 @@ The server's profiler, Go's pprof, watches the whole run on `127.0.0.1:5032` (th
 | `allocs.pb.gz`, `allocs.txt` | Everything the server allocated since it started, by bytes: what the garbage collector had to clean | `go tool pprof -sample_index=alloc_space -http=:8080 allocs.pb.gz` |
 | `heap.pb.gz`, `heap.txt` | What the server still holds at the end, after a collection | `go tool pprof -sample_index=inuse_space -http=:8080 heap.pb.gz` |
 | `block.pb.gz`, `block.txt` | How long goroutines waited and where: for a database connection under `database/sql.(*DB).conn`, the write pool's one or the read pool's four | `go tool pprof -sample_index=delay -http=:8080 block.pb.gz` |
+| `queries.txt` | The processor time of each of sqlc's queries, the slowest first (redix-api #232 D2) | A text editor |
+| `plans.txt` | Each query whose plan on the run's database reads a whole table or sorts in a temporary tree, from `plans.py` (D2) | A text editor |
+| `server.txt` | The server's most memory and its processor seconds over the run, as Windows counts them | A text editor |
+
+## Watching a run
+
+Every run is watched live on this computer (redix-api #232 R21, R22, R36): `run.ps1` first calls `watch.ps1`, which starts each watcher
+that does not answer yet and leaves it running. Open `http://127.0.0.1:5034`, Grafana, signed in as a guest, on the dashboard REDIX of
+redix-api beside this repository, environment `dev`; the profiles are in Explore, source Pyroscope, service `redix`, one `simulation` each.
+
+| Watcher | Where | Reads |
+| --- | --- | --- |
+| Grafana 13.4.0 | `127.0.0.1:5034` | The two below |
+| VictoriaMetrics 1.159.0 | `127.0.0.1:5035` | The server's metrics page on `127.0.0.1:5033` every 5 seconds (`watching\victoria-metrics.yml`) |
+| Pyroscope 2.5.1 | WSL, `localhost:4040` | Each ten-second part of the processor's profile as `run.ps1` takes it, then the heap and the waits at the end |
+
+The Windows programs are unpacked from their releases under `%USERPROFILE%\tools\monitoring` (`grafana\grafana-13.4.0`, `victoria`),
+Pyroscope, which has no Windows build, under `~/pyroscope` in WSL's default distribution. WSL's own Grafana and VictoriaMetrics, set up as
+the server's, cannot read a server on Windows' loopback. Two boxes stay empty here: the memory systemd counts, which Windows has no
+control group for (`server.txt` holds it instead), and the machine's, which no node exporter reads. Pyroscope files the waits under
+`mutex`, whose sample types the block profile shares. To stop them:
+
+```powershell
+Stop-Process -Name grafana, victoria-metrics-windows-amd64-prod; wsl.exe -- pkill -x pyroscope
+```
 
 The processor's profile costs the server a few percent while it runs, so a pass mark met with it is met without it.
 
