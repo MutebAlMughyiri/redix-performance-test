@@ -1,0 +1,20 @@
+# Dependabot, as redix-api's and redix-app's (the owner, 13 Nov 2026, and 29 Dec 2026 for this repo): once a week, one pull request
+# bundling every minor and patch update of the Maven libraries in pom.xml, Gatling among them, and one per major version, and one
+# raising the workflows' actions.
+version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns: ["*"]
