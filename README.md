@@ -23,6 +23,7 @@ on any failed request, and each holds its pass mark from the BRS, or half a seco
 | `SuppliersAndContractsSimulation` | The manager adds a supplier, searches for it, opens Contracts with its counts, and adds a contract on the item | 95% of each request within 500 ms |
 | `AttachmentsSimulation` | The recorder sends a picture of an invoice, a different one each time, and opens it again | 95% of each request within 500 ms |
 | `NotificationsAndHistorySimulation` | The recorder sends an entry; the manager's bell reads the unread count, the manager opens its notification, then the project's and the approvals' history | 95% of each request within 500 ms |
+| `ImportSimulation` | The manager starts a project, asks what a project file of `-Entries` purchases would add to it, then imports the file, as the app does (UC-071) | None but the load's own, no request failing: the BRS names no time for an import |
 
 Each simulation begins with one person preparing it: the admin signs in by the code mailed to them, starts a project, approves it, imports
 a project file holding its `-Entries` approved entries and a revenue of 1,000,000 into a second account, Cash, adds a contract on the item, and
