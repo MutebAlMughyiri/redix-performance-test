@@ -12,7 +12,7 @@ on any failed request, and each holds its pass mark from the BRS, or half a seco
 | `PeriodicReportSimulation` | Issue the next periodic report of a project of `-Entries` entries and download its PDF | 95% of the two together within 5 s (BRS NFR-05) |
 | `DailyWorkSimulation` | The recorder reads the project as the app does, opens the summary, records an entry and sends it for approval; the manager approves it | 95% of each request within 500 ms |
 | `RecordAnEntrySimulation` | The recorder opens Add entry with all it offers, keeps an entry as a draft, and is back on the home | 95% of each request within 500 ms |
-| `SubmitAndApproveSimulation` | The recorder sends an entry as it is recorded; the manager finds it in Approvals and approves it | 95% of each request within 500 ms |
+| `SubmitAndApproveSimulation` | The recorder sends an entry as it is recorded; the manager opens Approvals, its first page and its counts, opens the entry its notification names and approves it | 95% of each request within 500 ms |
 | `EditAndRejectSimulation` | The recorder sends an entry; the manager rejects it; the recorder opens it, changes it and sends it again | 95% of each request within 500 ms |
 | `SearchFilterCountSimulation` | The manager searches the entries by text, by status and kind, and by period, each with its count | 95% of each within 2 s (BRS NFR-05) |
 | `AppSyncSimulation` | The recorder's phone reads the whole project, then what changed since | 95% of each request within 500 ms |
@@ -20,9 +20,9 @@ on any failed request, and each holds its pass mark from the BRS, or half a seco
 | `ReportExcelSimulation` | The manager issues one periodic report, then opens the reports and downloads its Excel again and again | Excel 95% within 5 s (BRS NFR-05), the list within 500 ms |
 | `ItemContractVatReportsSimulation` | The manager reads the item's report, the contract's report and the year's VAT statement | 95% of each within 5 s (BRS NFR-05) |
 | `AccountsAndTransfersSimulation` | The manager opens Accounts, moves 10 from Cash to the bank, and opens the accounts' history | 95% of each request within 500 ms |
-| `SuppliersAndContractsSimulation` | The manager adds a supplier, searches for it, and adds a contract on the item | 95% of each request within 500 ms |
+| `SuppliersAndContractsSimulation` | The manager adds a supplier, searches for it, opens Contracts with its counts, and adds a contract on the item | 95% of each request within 500 ms |
 | `AttachmentsSimulation` | The recorder sends a picture of an invoice, a different one each time, and opens it again | 95% of each request within 500 ms |
-| `NotificationsAndHistorySimulation` | The recorder sends an entry; the manager opens its notification, then the project's and the approvals' history | 95% of each request within 500 ms |
+| `NotificationsAndHistorySimulation` | The recorder sends an entry; the manager's bell reads the unread count, the manager opens its notification, then the project's and the approvals' history | 95% of each request within 500 ms |
 
 Each simulation begins with one person preparing it: the admin signs in by the code mailed to them, starts a project, approves it, imports
 a project file holding its `-Entries` approved entries and a revenue of 1,000,000 into a second account, Cash, adds a contract on the item, and
