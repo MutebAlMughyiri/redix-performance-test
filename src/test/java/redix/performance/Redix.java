@@ -155,11 +155,15 @@ final class Redix {
 
     /**
      * The project file of entries purchases sent to the project, named request, query after its path: "?preview=true" only asks what it would add, as
-     * the app asks before it imports (UC-071).
+     * the app asks before it imports (UC-071). Its form goes gzipped, as the app and the web page send a body over 1 KB (the owner, 30 Dec 2026,
+     * redix-api #232): Gatling's own gzipBody compresses a body set whole, not a form built of parts, so the form is written whole here.
      */
     static @NotNull ChainBuilder importOf(final int entries, final @NotNull String request, final @NotNull String query) {
-        return exec(http(request).post("/projects/#{projectId}/project-file" + query).asMultipartForm()
-                .bodyPart(StringBodyPart("file", projectFile(entries)).fileName("project.json").contentType("application/json")));
+        final @NotNull String boundary = "redix-project-file";
+        final @NotNull String form = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"project.json\"\r\nContent-Type: application/json\r\n\r\n"
+                + projectFile(entries) + "\r\n--" + boundary + "--\r\n";
+        return exec(http(request).post("/projects/#{projectId}/project-file" + query).header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .header("Content-Encoding", "gzip").body(StringBody(form)).processRequestBody(gzipBody));
     }
 
     /**
