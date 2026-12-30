@@ -128,14 +128,7 @@ final class Redix {
      * run stops here when any step fails.
      */
     static @NotNull ChainBuilder projectOf(final int entries) {
-        return exec(http("start a project").post("/projects").body(StringBody("""
-                {"name": "Performance #{randomUuid()}", "startDate": "%s", "units": ["A1"], "description": ""}""".formatted(TODAY))).asJson()
-                .check(status().is(201), jmesPath("id").saveAs("projectId")))
-                .exec(http("approve the project").post("/projects/#{projectId}/approve"))
-                .exec(http("add a payment method").post("/projects/#{projectId}/payment-methods").body(StringBody("""
-                        {"name": "%s"}""".formatted(PAYMENT_METHOD))).asJson())
-                .exec(http("import the project file").post("/projects/#{projectId}/project-file").asMultipartForm()
-                        .bodyPart(StringBodyPart("file", projectFile(entries)).fileName("project.json").contentType("application/json")))
+        return exec(newProject(), importOf(entries, "import the project file", ""))
                 .exec(http("list the project's tables").get("/projects/#{projectId}/entry-tables")
                         .check(jmesPath("[0].items[0].id").saveAs("itemId"), jmesPath("[0].items[0].tables[0].id").saveAs("tableId")))
                 .exec(http("list its accounts").get("/projects/#{projectId}/accounts").check(jmesPath("[?name=='%s'].id | [0]".formatted(ACCOUNT)).saveAs("accountId"),
@@ -148,6 +141,25 @@ final class Redix {
                 .exec(http("add a contract").post("/projects/#{projectId}/items/#{itemId}/tables").body(StringBody(CONTRACT)).asJson()
                         .check(status().is(201), jmesPath("id").saveAs("contractId")))
                 .exec(stopLoadGeneratorIf("the project could not be made", Session::isFailed));
+    }
+
+    /** A project the admin starts and approves, its id kept as projectId, with the payment method a project file's rows are paid by. */
+    static @NotNull ChainBuilder newProject() {
+        return exec(http("start a project").post("/projects").body(StringBody("""
+                {"name": "Performance #{randomUuid()}", "startDate": "%s", "units": ["A1"], "description": ""}""".formatted(TODAY))).asJson()
+                .check(status().is(201), jmesPath("id").saveAs("projectId")))
+                .exec(http("approve the project").post("/projects/#{projectId}/approve"))
+                .exec(http("add a payment method").post("/projects/#{projectId}/payment-methods").body(StringBody("""
+                        {"name": "%s"}""".formatted(PAYMENT_METHOD))).asJson());
+    }
+
+    /**
+     * The project file of entries purchases sent to the project, named request, query after its path: "?preview=true" only asks what it would add, as
+     * the app asks before it imports (UC-071).
+     */
+    static @NotNull ChainBuilder importOf(final int entries, final @NotNull String request, final @NotNull String query) {
+        return exec(http(request).post("/projects/#{projectId}/project-file" + query).asMultipartForm()
+                .bodyPart(StringBodyPart("file", projectFile(entries)).fileName("project.json").contentType("application/json")));
     }
 
     /**
