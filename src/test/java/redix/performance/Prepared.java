@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import static io.gatling.javaapi.core.CoreDsl.exec;
 import static io.gatling.javaapi.core.CoreDsl.scenario;
+import static io.gatling.javaapi.http.HttpDsl.http;
 
 /** What a simulation's first person made before its load, handed to every person of the load: the two people's tokens and the project's ids. */
 final class Prepared {
@@ -29,8 +30,11 @@ final class Prepared {
         });
     }
 
-    /** Hands what was kept to the session. */
+    /**
+     * Hands what was kept to the session, and opens the person's connection with a request no report counts, so no measured request of theirs pays for
+     * their first one (redix-api #232 step 4).
+     */
     @NotNull ChainBuilder give() {
-        return exec(session -> session.setAll(values));
+        return exec(session -> session.setAll(values)).exec(http("connect").get("/health").silent());
     }
 }

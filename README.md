@@ -27,7 +27,8 @@ on any failed request, and each holds its pass mark from the BRS, or half a seco
 Each simulation begins with one person preparing it: the admin signs in by the code mailed to them, starts a project, approves it, imports
 a project file holding its `-Entries` approved entries and a revenue of 1,000,000 into a second account, Cash, adds a contract on the item, and
 adds the recorder, a member who records and sends entries, signed in the same way. When that fails the whole run stops. The admin is the
-project's manager, who approves; the recorder holds what every member holds and the right to record and send entries charged to any account. Then the load's `-Users` people work through their
+project's manager, who approves; the recorder holds what every member holds and the right to record and send entries charged to any account. Then the load's `-Users` people each open
+their connection with one request no report counts (redix-api #232 step 4), and work through their
 round again and again for the whole run without pausing, held together to a steady `-Rate` requests a second (`SteadyLoad`, redix-api #232 R20).
 
 ## Running one

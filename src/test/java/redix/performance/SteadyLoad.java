@@ -3,10 +3,10 @@
 
 package redix.performance;
 
-import io.gatling.javaapi.core.Assertion;
 import io.gatling.javaapi.core.ChainBuilder;
 import io.gatling.javaapi.core.ScenarioBuilder;
 import io.gatling.javaapi.core.Simulation;
+import io.gatling.javaapi.core.Slo;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.Duration;
@@ -33,15 +33,20 @@ abstract class SteadyLoad extends Simulation {
     }
 
     /** 95% of each of requests within milliseconds. */
-    static @NotNull Assertion[] within(final int milliseconds, final @NotNull String... requests) {
-        return Stream.of(requests).map(request -> details(request).responseTime().percentile(95.0).lt(milliseconds)).toArray(Assertion[]::new);
+    static @NotNull Slo[] within(final int milliseconds, final @NotNull String... requests) {
+        return Stream.of(requests).map(request -> slo.request(request).responseTime().percentile(95).lt(milliseconds)).toArray(Slo[]::new);
+    }
+
+    /** 95% of the requests of group, taken together, within milliseconds. */
+    static @NotNull Slo[] togetherWithin(final int milliseconds, final @NotNull String group) {
+        return new Slo[]{slo.group(group).activeTime().percentile(95).lt(milliseconds)};
     }
 
     /** Runs people under the steady load, the run failing unless each of marks is met. */
-    void load(final @NotNull ScenarioBuilder people, final @NotNull Assertion[]... marks) {
+    void load(final @NotNull ScenarioBuilder people, final @NotNull Slo[]... marks) {
         final @NotNull Duration longest = Redix.TIME.plus(PREPARING);
         setUp(prepared.project(Redix.ENTRIES).injectOpen(atOnceUsers(1)).andThen(people.injectOpen(atOnceUsers(Redix.USERS)))).protocols(Redix.PROTOCOL)
                 .throttle(reachRps(Redix.RATE).in(Duration.ofSeconds(1)), holdFor(longest)).maxDuration(longest)
-                .assertions(Stream.concat(Stream.of(global().failedRequests().count().is(0L)), Stream.of(marks).flatMap(Stream::of)).toList());
+                .slos(Stream.concat(Stream.of(slo.requests().errorCount().is(0)), Stream.of(marks).flatMap(Stream::of)).toList());
     }
 }
