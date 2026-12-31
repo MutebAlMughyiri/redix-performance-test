@@ -38,9 +38,12 @@ final class Redix {
     /** How many approved entries the run's project holds: -Dentries (redix-api #225 row 666). */
     static final int ENTRIES = Integer.getInteger("entries", 1_000);
 
-    /** Every request asks for JSON, as the signed-in person: anonymous requests carry an empty token, which they never read. */
+    /**
+     * Every request asks for JSON, gzipped as the app's own client asks for it (redix-api #232), as the signed-in person: anonymous requests carry an
+     * empty token, which they never read.
+     */
     static final @NotNull HttpProtocolBuilder PROTOCOL = http.baseUrl(onThisComputer(System.getProperty("redix.api", "http://127.0.0.1:5030")))
-            .acceptHeader("application/json").header("Authorization", "Bearer #{token}");
+            .acceptHeader("application/json").acceptEncodingHeader("gzip").header("Authorization", "Bearer #{token}");
 
     /**
      * The session's keys of the run's two people's tokens: the admin, who starts the project and manages it, approving its entries, and a member who
@@ -52,6 +55,8 @@ final class Redix {
     static final @NotNull String TODAY = LocalDate.now(ZoneId.of("Asia/Riyadh")).toString();
 
     private static final @NotNull String ADMIN = System.getProperty("redix.admin", "admin@redix.test"), RECORDER_EMAIL = "recorder@redix.test";
+    /** The server's dev's API port; prod's is 8443 and qa's 8444 (redix-api go-backend/README.md, Deploying). */
+    private static final int DEV_PORT = 8445;
     private static final @NotNull String INSTALL = "performance-test";
     private static final @NotNull String ACCOUNT = "Bank", CASH = "Cash", PAYMENT_METHOD = "شبكة";
 
@@ -123,14 +128,7 @@ final class Redix {
      * run stops here when any step fails.
      */
     static @NotNull ChainBuilder projectOf(final int entries) {
-        return exec(http("start a project").post("/projects").body(StringBody("""
-                {"name": "Performance #{randomUuid()}", "startDate": "%s", "units": ["A1"], "description": ""}""".formatted(TODAY))).asJson()
-                .check(status().is(201), jmesPath("id").saveAs("projectId")))
-                .exec(http("approve the project").post("/projects/#{projectId}/approve"))
-                .exec(http("add a payment method").post("/projects/#{projectId}/payment-methods").body(StringBody("""
-                        {"name": "%s"}""".formatted(PAYMENT_METHOD))).asJson())
-                .exec(http("import the project file").post("/projects/#{projectId}/project-file").asMultipartForm()
-                        .bodyPart(StringBodyPart("file", projectFile(entries)).fileName("project.json").contentType("application/json")))
+        return exec(newProject(), importOf(entries, "import the project file", ""))
                 .exec(http("list the project's tables").get("/projects/#{projectId}/entry-tables")
                         .check(jmesPath("[0].items[0].id").saveAs("itemId"), jmesPath("[0].items[0].tables[0].id").saveAs("tableId")))
                 .exec(http("list its accounts").get("/projects/#{projectId}/accounts").check(jmesPath("[?name=='%s'].id | [0]".formatted(ACCOUNT)).saveAs("accountId"),
@@ -143,6 +141,29 @@ final class Redix {
                 .exec(http("add a contract").post("/projects/#{projectId}/items/#{itemId}/tables").body(StringBody(CONTRACT)).asJson()
                         .check(status().is(201), jmesPath("id").saveAs("contractId")))
                 .exec(stopLoadGeneratorIf("the project could not be made", Session::isFailed));
+    }
+
+    /** A project the admin starts and approves, its id kept as projectId, with the payment method a project file's rows are paid by. */
+    static @NotNull ChainBuilder newProject() {
+        return exec(http("start a project").post("/projects").body(StringBody("""
+                {"name": "Performance #{randomUuid()}", "startDate": "%s", "units": ["A1"], "description": ""}""".formatted(TODAY))).asJson()
+                .check(status().is(201), jmesPath("id").saveAs("projectId")))
+                .exec(http("approve the project").post("/projects/#{projectId}/approve"))
+                .exec(http("add a payment method").post("/projects/#{projectId}/payment-methods").body(StringBody("""
+                        {"name": "%s"}""".formatted(PAYMENT_METHOD))).asJson());
+    }
+
+    /**
+     * The project file of entries purchases sent to the project, named request, query after its path: "?preview=true" only asks what it would add, as
+     * the app asks before it imports (UC-071). Its form goes gzipped, as the app and the web page send a body over 1 KB (the owner, 30 Dec 2026,
+     * redix-api #232): Gatling's own gzipBody compresses a body set whole, not a form built of parts, so the form is written whole here.
+     */
+    static @NotNull ChainBuilder importOf(final int entries, final @NotNull String request, final @NotNull String query) {
+        final @NotNull String boundary = "redix-project-file";
+        final @NotNull String form = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"project.json\"\r\nContent-Type: application/json\r\n\r\n"
+                + projectFile(entries) + "\r\n--" + boundary + "--\r\n";
+        return exec(http(request).post("/projects/#{projectId}/project-file" + query).header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .header("Content-Encoding", "gzip").body(StringBody(form)).processRequestBody(gzipBody));
     }
 
     /**
@@ -169,10 +190,14 @@ final class Redix {
         return names.stream().map(name -> "\"" + name + "\"").collect(Collectors.joining(", ", "[", "]"));
     }
 
-    /** The API's address when it is on this computer; any other host is refused, prod's, qa's and dev's among them (redix-api #189 R4). */
+    /**
+     * The API's address when it is on this computer, or the server's dev, on its own API port, for the runs on dev (the owner, 29 Dec 2026,
+     * redix-api #232 R47); any other is refused, prod's and qa's among them (redix-api #189 R4).
+     */
     private static @NotNull String onThisComputer(final @NotNull String address) {
-        if (!Set.of("127.0.0.1", "localhost", "[::1]").contains(URI.create(address).getHost())) {
-            throw new IllegalArgumentException("-Dredix.api must be a server on this computer, never prod, qa or dev: " + address);
+        final @NotNull URI api = URI.create(address);
+        if (!Set.of("127.0.0.1", "localhost", "[::1]").contains(api.getHost()) && !(api.getScheme().equals("https") && api.getPort() == DEV_PORT)) {
+            throw new IllegalArgumentException("-Dredix.api must be a server on this computer or the server's dev, never prod or qa: " + address);
         }
         return address;
     }
